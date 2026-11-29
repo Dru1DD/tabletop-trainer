@@ -365,6 +365,9 @@ export interface UnitState {
   mineUsed?: boolean
   /** Sword of the Throne (Blade Champion): the enemy unit it has marked */
   markId?: string
+  /** split fire: the weapons that have fired in this Shooting phase (`modelId|weaponId|slot`); the rest may still
+   * shoot at another target. Absent until the unit shoots; a unit with `shot` and without it is done shooting. */
+  fired?: string[]
 }
 
 export type SecondaryId =
@@ -661,6 +664,8 @@ export type Command =
       profiles?: Record<string, number>
       usePistols?: boolean
       useAmmoRunts?: boolean
+      /** split fire: only these weapons (weapon ids) shoot at this target; missing = every weapon that can */
+      weapons?: string[]
     }
   | { type: 'declareCharge'; unitId: string }
   | { type: 'chargeMove'; unitId: string; targetIds: string[] }

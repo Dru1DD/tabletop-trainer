@@ -27,11 +27,11 @@ const GAMES: Record<string, Game> = {
 
 // recorded on feature/army-builder (bfe917d), before the speed-ups
 const RECORDED: Record<string, { actions: number; commands: string }> = {
-  // re-recorded: the AI now spends CP on core and army (detachment) Stratagems, on reactions in the opponent's turn, on Command Re-rolls mid-attack and Insane Bravery before the test, and on faction reactions when attacked, and on the detachment rules (doctrines, Hyper-adaptations, Rad-bombardment), and aggressive armies value a charge next turn (melee swarms close in), and characters join units (attached units, #64), and the terrain has no craters (#77)
-  'patrol marines-orks standard': { actions: 104, commands: '148bd8f5' },
-  'patrol aeldari-mechanicus beginner': { actions: 67, commands: '8454b897' },
-  '500 tyranids-necrons standard': { actions: 60, commands: '0629e99c' },
-  '1000 orks-aeldari standard': { actions: 40, commands: '206d3e8c' },
+  // re-recorded: the AI now spends CP on core and army (detachment) Stratagems, on reactions in the opponent's turn, on Command Re-rolls mid-attack and Insane Bravery before the test, and on faction reactions when attacked, and on the detachment rules (doctrines, Hyper-adaptations, Rad-bombardment), and aggressive armies value a charge next turn (melee swarms close in), and characters join units (attached units, #64), and the tactical AI splits its fire (a unit shoots what is left at another target), and the terrain has no craters (#77)
+  'patrol marines-orks standard': { actions: 101, commands: 'b947032f' },
+  'patrol aeldari-mechanicus beginner': { actions: 67, commands: '92063ce1' },
+  '500 tyranids-necrons standard': { actions: 60, commands: '896cda8e' },
+  '1000 orks-aeldari standard': { actions: 40, commands: 'd4aa2ae1' },
 }
 
 // The army lists these games were recorded with: the presets as of bfe917d. They are pinned here so that
