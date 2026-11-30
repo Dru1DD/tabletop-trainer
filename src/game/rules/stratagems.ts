@@ -31,7 +31,7 @@ export interface StratagemInfo {
   buff?: 'phase' | 'turn'
   /** not a Stratagem but used through the same panel, free and outside the Stratagem limits: a Martial Ka'tah stance
    * (spends the unit's readiness) or a once-per-battle ability */
-  free?: 'katah' | 'ability'
+  free?: 'katah' | 'ability' | 'pact'
 }
 
 export interface Requirement {
@@ -133,6 +133,8 @@ export const DETACHMENT: Record<PlayerId, string> = {
   aeldari: 'Warhost',
   adeptus_mechanicus: 'Rad-Zone Corps',
   adeptus_custodes: 'Guardians of the Throne',
+  chaos_space_marines: 'Veterans of the Long War',
+  tau_empire: 'Kauyon',
 }
 
 export const FACTION_STRATAGEMS: StratagemInfo[] = [
@@ -251,6 +253,82 @@ export const CUSTODES_STRATAGEMS: StratagemInfo[] = [
 ]
 for (const x of CUSTODES_STRATAGEMS) STRATAGEMS[x.id] = x
 
+/** Chaos Space Marines: Veterans of the Long War Stratagems, the Dark Pacts, Daemonic Ordnance and Focus of Hatred. */
+export const CHAOS_STRATAGEMS: StratagemInfo[] = [
+  {
+    id: 'letTheGalaxyBurn', faction: 'chaos_space_marines', name: tr('Let the Galaxy Burn'), nameEn: 'Let the Galaxy Burn', cost: 1, phases: ['shooting'], buff: 'phase',
+    text: tr('A unit that has not shot yet: until the end of the phase its ranged weapons ignore cover, and its Torrent weapons make 6 attacks.'),
+    when: tr('When the target sits in cover, or the unit has flamers.'),
+    requires: { any: [['HERETIC ASTARTES']], label: tr('Heretic Astartes unit') },
+  },
+  {
+    id: 'blackCrusade', faction: 'chaos_space_marines', name: tr('Black Crusade'), nameEn: 'Black Crusade', cost: 1, phases: ['movement'], buff: 'turn',
+    text: tr('Infantry: until the end of the turn the unit can shoot after an Advance or a Fall Back, and its bolt pistols, boltguns and combi-bolters have Devastating Wounds.'),
+    when: tr('When Legionaries must run to an objective and still shoot, or leave a melee and shoot.'),
+    requires: { any: [['INFANTRY', 'HERETIC ASTARTES']], label: tr('Heretic Astartes INFANTRY') },
+  },
+  {
+    id: 'pactLethal', faction: 'chaos_space_marines', free: 'pact', name: tr('Dark Pact: Lethal Hits'), nameEn: 'Dark Pact (Lethal Hits)', cost: 0, phases: ['shooting', 'fight'], turn: 'either', buff: 'phase',
+    text: tr('Dark Pact: a Leadership test (a fail = D3 mortal wounds to the unit), then until the end of the phase its weapons have Lethal Hits.'),
+    when: tr('Against tough targets that the weapons wound only on 5+ or 6+: every 6 to hit wounds automatically.'),
+  },
+  {
+    id: 'pactSustained', faction: 'chaos_space_marines', free: 'pact', name: tr('Dark Pact: Sustained Hits'), nameEn: 'Dark Pact (Sustained Hits)', cost: 0, phases: ['shooting', 'fight'], turn: 'either', buff: 'phase',
+    text: tr('Dark Pact: a Leadership test (a fail = D3 mortal wounds to the unit), then until the end of the phase its weapons have Sustained Hits 1.'),
+    when: tr('Against infantry the weapons wound easily: every 6 to hit is one more hit.'),
+  },
+  {
+    id: 'daemonicOrdnance', faction: 'chaos_space_marines', free: 'ability', name: tr('Daemonic Ordnance'), nameEn: 'Daemonic Ordnance', cost: 0, phases: ['shooting'], buff: 'phase',
+    text: tr('Before the Forgefiend shoots: until the end of the phase its ranged weapons have Devastating Wounds and Hazardous.'),
+    when: tr('Against vehicles and elite infantry: each 6 to wound is mortal wounds, at the risk of a hazard roll per gun.'),
+    requires: { any: [['FORGEFIEND']], label: tr('Forgefiend') },
+  },
+  {
+    id: 'focusOfHatred', faction: 'chaos_space_marines', free: 'ability', name: tr('Focus of Hatred'), nameEn: 'Focus of Hatred', cost: 0, phases: ['command'],
+    text: tr('Pick another enemy unit as the focus of hatred: until your next Command phase your Heretic Astartes re-roll hit rolls against it.'),
+    when: tr('When the unit you will attack most this turn is not the toughest one.'),
+  },
+]
+for (const x of CHAOS_STRATAGEMS) STRATAGEMS[x.id] = x
+
+/** T'au Empire: Kauyon Stratagems, the For the Greater Good buttons (free) and Nova Charge (free, once per battle). */
+export const TAU_STRATAGEMS: StratagemInfo[] = [
+  {
+    id: 'temptingTrap', faction: 'tau_empire', name: tr('A Tempting Trap'), nameEn: 'A Tempting Trap', cost: 1, phases: ['shooting'], buff: 'phase',
+    text: tr('From the third battle round, a unit that has not shot yet: until the end of the phase +1 to wound against enemy units within range of your Trap objective (chosen the first time, not in the opponent’s deployment zone).'),
+    when: tr('When the enemy has come to the objective you were waiting at.'),
+    requires: { any: [['T’AU EMPIRE']], label: tr('T’au Empire unit') },
+  },
+  {
+    id: 'pointBlankAmbush', faction: 'tau_empire', name: tr('Point-Blank Ambush'), nameEn: 'Point-Blank Ambush', cost: 1, phases: ['shooting'], buff: 'phase',
+    text: tr('From the third battle round, a unit that has not shot yet: until the end of the phase its ranged attacks against enemy units within 9″ have AP 1 better.'),
+    when: tr('When the enemy is close and your guns lack AP: pulse rifles against marines.'),
+    requires: { any: [['T’AU EMPIRE']], label: tr('T’au Empire unit') },
+  },
+  {
+    id: 'coordinateToEngage', faction: 'tau_empire', name: tr('Coordinate to Engage'), nameEn: 'Coordinate to Engage', cost: 1, phases: ['shooting'], buff: 'phase',
+    text: tr('An Observer unit: until the end of the phase its own attacks against its Spotted unit have BS 1 better and, if it is a MARKERLIGHT unit, Ignores Cover.'),
+    when: tr('When the Observer itself has good guns (Stealth Battlesuits, Strike Team).'),
+  },
+  {
+    id: 'spotTarget', faction: 'tau_empire', free: 'ability', name: tr('Spot a target'), nameEn: 'For the Greater Good (Observer)', cost: 0, phases: ['shooting'],
+    text: tr('For the Greater Good: the unit becomes an Observer and marks this visible enemy unit as Spotted until the end of the phase (instead of its earlier target). Your other units shoot at it with BS 1 better, and with Ignores Cover after a MARKERLIGHT Observer.'),
+    when: tr('Mark the enemy most of your guns will shoot at this phase. A unit that is not an Observer yet gets one button: the game picks the toughest enemy it sees; then it can pick another.'),
+  },
+  {
+    id: 'stopObserving', faction: 'tau_empire', free: 'ability', name: tr('Stop observing'), nameEn: 'For the Greater Good (no Observer)', cost: 0, phases: ['shooting'],
+    text: tr('The unit stops being an Observer: its Spotted unit loses the mark, and the unit itself can be Guided again.'),
+    when: tr('When this unit should rather shoot with the bonus at a target spotted by another unit.'),
+  },
+  {
+    id: 'novaCharge', faction: 'tau_empire', free: 'ability', name: tr('Nova Charge'), nameEn: 'Nova Charge', cost: 0, phases: ['shooting'], buff: 'phase',
+    text: tr('Once per battle, before the Riptide shoots: until the end of the phase its main gun has Devastating Wounds.'),
+    when: tr('Against vehicles and elite infantry: each 6 to wound is mortal wounds.'),
+    requires: { any: [['RIPTIDE']], label: tr('Riptide') },
+  },
+]
+for (const x of TAU_STRATAGEMS) STRATAGEMS[x.id] = x
+
 /** Stratagems of the same detachments that are not playable yet: they are used in the opponent's turn or need rules the
  * game does not have. Listed on the army screen so the player knows what the full detachment has. */
 export interface LaterStratagem { faction: PlayerId; name: string; nameEn: string; cost: number; why: string }
@@ -271,6 +349,12 @@ export const LATER_STRATAGEMS: LaterStratagem[] = [
   { faction: 'adeptus_mechanicus', name: tr('Pre-set Purge'), nameEn: 'Pre-Calibrated Purge Solution', cost: 1, why: tr('will appear later') },
   { faction: 'adeptus_custodes', name: tr('Shield of Honour'), nameEn: 'Shield of Honour', cost: 1, why: tr('needs the choice of targets of each enemy model') },
   { faction: 'adeptus_custodes', name: tr('Swift as the Eagle'), nameEn: 'Swift as the Eagle', cost: 1, why: tr('needs movement in the opponent’s turn') },
+  { faction: 'chaos_space_marines', name: tr('Endless Ire'), nameEn: 'Endless Ire', cost: 2, why: tr('the focus of hatred can be changed in your Command phase') },
+  { faction: 'chaos_space_marines', name: tr('Bringers of Despair'), nameEn: 'Bringers of Despair', cost: 1, why: tr('will appear later') },
+  { faction: 'chaos_space_marines', name: tr('Millennia of Experience'), nameEn: 'Millennia of Experience', cost: 1, why: tr('needs movement in the opponent’s turn') },
+  { faction: 'tau_empire', name: tr('Combat Embarkation'), nameEn: 'Combat Embarkation', cost: 1, why: tr('needs a reaction to an enemy charge') },
+  { faction: 'tau_empire', name: tr('Photon Grenades'), nameEn: 'Photon Grenades', cost: 1, why: tr('needs a reaction to an enemy charge') },
+  { faction: 'tau_empire', name: tr('Wall of Mirrors'), nameEn: 'Wall of Mirrors', cost: 1, why: tr('needs an action at the end of the opponent’s Fight phase') },
 ]
 
 // ---------------------------------------------------------------- reactions (core, 11th edition)
@@ -355,6 +439,12 @@ export const FACTION_REACTIONS: StratagemInfo[] = [
 ]
 FACTION_REACTIONS.push(
   {
+    id: 'contemptuousDisregard', faction: 'chaos_space_marines', name: tr('Contemptuous Disregard'), nameEn: 'Contemptuous Disregard', cost: 1, phases: ['shooting', 'fight'], turn: 'either', window: 'onTargeted', buff: 'phase',
+    text: tr('When an enemy unit has picked your Heretic Astartes unit (not the Damned) as a target: the AP of its attacks against you is 1 worse until it finishes attacking.'),
+    when: tr('Against AP −1…−2 weapons on marines: the 3+ save works again.'),
+    requires: { any: [['HERETIC ASTARTES']], label: tr('Heretic Astartes unit') },
+  },
+  {
     id: 'inAuramiteClad', faction: 'adeptus_custodes', name: tr('In Auramite Clad'), nameEn: 'In Auramite Clad', cost: 1, phases: ['shooting', 'fight'], turn: 'either', window: 'onTargeted', buff: 'phase',
     text: tr('When an enemy unit has picked your Adeptus Custodes unit (not Custodian Wardens) as a target: the AP of its attacks against you is 1 worse until it finishes attacking.'),
     when: tr('Against AP −2…−3 weapons: the Custodians’ 2+ armour saves on 4+ or 5+ instead of falling back on the invulnerable save.'),
@@ -370,6 +460,10 @@ for (const x of FACTION_REACTIONS) STRATAGEMS[x.id] = x
 
 /** The other languages show their translated name with the official English one beside it; English shows only the official name. */
 export const showOfficialName = locale !== 'en'
+
+/** The cost label of a free entry: a ka'tah, a Dark Pact or a free ability (undefined for a real Stratagem). */
+export const freeLabel = (info: StratagemInfo): string | undefined =>
+  info.free === 'katah' ? tr('ka’tah, free') : info.free === 'pact' ? tr('Dark Pact, free') : info.free ? tr('free') : undefined
 if (!showOfficialName) {
   for (const x of Object.values(STRATAGEMS)) x.name = x.nameEn
   for (const x of LATER_STRATAGEMS) x.name = x.nameEn
