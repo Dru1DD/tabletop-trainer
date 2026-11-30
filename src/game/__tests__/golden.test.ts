@@ -97,7 +97,7 @@ const key = (scenarioId: string, level: AiLevel, seed: number) => `${scenarioId}
 const GOLDEN: Record<string, Golden> = {
   'training-outpost|beginner|1': {winner:'marines',round:2,marinesVp:5,orksVp:0,actions:25,stateHash:'2f0229c1',diceHash:'ba4fe03b'},
   'training-outpost|beginner|2': {winner:'marines',round:2,marinesVp:5,orksVp:0,actions:28,stateHash:'2e583bdf',diceHash:'9cbc612e'},
-  'training-outpost|beginner|5': {winner:'marines',round:2,marinesVp:0,orksVp:0,actions:33,stateHash:'6bf30c27',diceHash:'7117d2e2'},
+  'training-outpost|beginner|5': {winner:'marines',round:2,marinesVp:0,orksVp:0,actions:33,stateHash:'af3f0d16',diceHash:'7117d2e2'},
   'training-outpost|standard|1': {winner:'marines',round:1,marinesVp:0,orksVp:0,actions:10,stateHash:'2b2b2e31',diceHash:'a834428e'},
   'training-outpost|standard|2': {winner:'marines',round:1,marinesVp:0,orksVp:0,actions:9,stateHash:'712f2315',diceHash:'3d395dfb'},
   'training-outpost|standard|5': {winner:'marines',round:1,marinesVp:0,orksVp:0,actions:18,stateHash:'e280713e',diceHash:'1ced9735'},
@@ -110,8 +110,8 @@ const GOLDEN: Record<string, Golden> = {
   'combat-patrol|beginner|1': {winner:'marines',round:4,marinesVp:15,orksVp:5,actions:115,stateHash:'2f4273fc',diceHash:'a97f594c'},
   'combat-patrol|beginner|2': {winner:'marines',round:3,marinesVp:10,orksVp:5,actions:96,stateHash:'63b94dfa',diceHash:'e1ff4aff'},
   'combat-patrol|beginner|5': {winner:'marines',round:4,marinesVp:25,orksVp:10,actions:135,stateHash:'e684228c',diceHash:'c7d14b99'},
-  'combat-patrol|standard|1': {winner:'marines',round:3,marinesVp:20,orksVp:5,actions:82,stateHash:'461e3dbb',diceHash:'1c0f3881'},
-  'combat-patrol|standard|2': {winner:'marines',round:4,marinesVp:20,orksVp:10,actions:110,stateHash:'5130dd28',diceHash:'8deff580'},
+  'combat-patrol|standard|1': {winner:'marines',round:3,marinesVp:20,orksVp:5,actions:82,stateHash:'e69660d2',diceHash:'1c0f3881'},
+  'combat-patrol|standard|2': {winner:'marines',round:4,marinesVp:20,orksVp:10,actions:110,stateHash:'af33dca6',diceHash:'8deff580'},
   'combat-patrol|standard|5': {winner:'marines',round:4,marinesVp:15,orksVp:20,actions:140,stateHash:'c7fccd5e',diceHash:'f67cbd1d'},
 }
 

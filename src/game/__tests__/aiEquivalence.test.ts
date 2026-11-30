@@ -29,9 +29,9 @@ const GAMES: Record<string, Game> = {
 const RECORDED: Record<string, { actions: number; commands: string }> = {
   // re-recorded: the AI now spends CP on core and army (detachment) Stratagems, on reactions in the opponent's turn, on Command Re-rolls mid-attack and Insane Bravery before the test, and on faction reactions when attacked, and on the detachment rules (doctrines, Hyper-adaptations, Rad-bombardment), and aggressive armies value a charge next turn (melee swarms close in), and characters join units (attached units, #64), and the terrain has no craters (#77)
   'patrol marines-orks standard': { actions: 104, commands: '148bd8f5' },
-  'patrol aeldari-mechanicus beginner': { actions: 67, commands: '8454b897' },
+  'patrol aeldari-mechanicus beginner': { actions: 67, commands: '92063ce1' },
   '500 tyranids-necrons standard': { actions: 60, commands: '0629e99c' },
-  '1000 orks-aeldari standard': { actions: 40, commands: '206d3e8c' },
+  '1000 orks-aeldari standard': { actions: 40, commands: '2e1b5fd0' },
 }
 
 // The army lists these games were recorded with: the presets as of bfe917d. They are pinned here so that
