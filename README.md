@@ -11,7 +11,7 @@
 - **Online play for two people.** Peer-to-peer over WebRTC (PeerJS), host-authoritative, with no server of our own ([docs/multiplayer.md](docs/multiplayer.md)).
 - **Six armies** that can fight each other, and an original SVG board and token set drawn in code.
 - **Four interface languages** (English, Ukrainian, Polish, Russian) chosen from the system language ([docs/i18n.md](docs/i18n.md)).
-- Vitest unit, engine, AI, multiplayer and UI tests; React 19, Konva, Zustand, Vite and TypeScript (strict).
+- Vitest unit, engine, AI, multiplayer and UI tests; React 19, Konva, three.js (2.5D terrain), Zustand, Vite and TypeScript (strict).
 
 ## Scope
 
@@ -83,7 +83,7 @@ src/assets/manifest.ts token, terrain and board styles; resolves token art (phot
 src/assets/tokenArt.ts original SVG portraits
 src/ui/guidance.ts   next-step hints, actionable units, click-to-target (pure, tested)
 src/store.ts         Zustand orchestration: publishes the match state, UI state, undo snapshots, AI stepping, save/load
-src/ui/              Konva board and React panels
+src/ui/              Konva board, three.js 2.5D terrain (`TerrainGL`) and React panels
 ```
 
 - Commands are typed. `apply` validates first, then works on a `structuredClone`, so an invalid command never mutates state.
