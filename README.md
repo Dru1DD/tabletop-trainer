@@ -11,7 +11,7 @@
 - **Online play for two people.** Peer-to-peer over WebRTC (PeerJS), host-authoritative, with no server of our own ([docs/multiplayer.md](docs/multiplayer.md)).
 - **Six armies** that can fight each other, and an original SVG board and token set drawn in code.
 - **Four interface languages** (English, Ukrainian, Polish, Russian) chosen from the system language ([docs/i18n.md](docs/i18n.md)).
-- Vitest unit, engine, AI, multiplayer and UI tests; React 19, Konva, Zustand, Vite and TypeScript (strict).
+- Vitest unit, engine, AI, multiplayer and UI tests; React 19, Konva, three.js (2.5D terrain), Zustand, Vite and TypeScript (strict).
 
 ## Scope
 
@@ -21,7 +21,7 @@ Built around the two armies in the **Introductory Set**:
 
 The “Combat Patrol” scenario adds a bigger battle on a 44″×30″ board: two Intercessor squads, Assault Intercessors and a Redemptor Dreadnought against three mobs of 10 Boyz and a Deff Dread, with ruins, woods, containers, barricades and craters.
 
-Four more complete armies play on that large board: **Tyranids** (Hive Tyrant, 10 Termagants, 10 Hormagaunts, 3 Tyranid Warriors), **Necrons** (Overlord, 10 Necron Warriors, 3 Skorpekh Destroyers, 3 Canoptek Scarab Swarms), **Aeldari** (Farseer, 10 Guardian Defenders with their platform, 5 Dire Avengers, 3 Windriders) and **Adeptus Mechanicus** (Tech-Priest Dominus and Manipulus, 10 Skitarii Rangers, 10 Skitarii Vanguard, 3 Kataphron Breachers, 3 Kataphron Destroyers, 5 Sicarian Infiltrators, 3 Kastelan Robots). The seventh army, **Adeptus Custodes**, fields the Combat Patrol box of 2026 (Shield-Captain, 6 Sentinel Guard, 3 Venatari, Contemptor-Achillus). Any two of the seven armies can fight each other; see [docs/armies.md](docs/armies.md), [docs/mechanicus.md](docs/mechanicus.md) and [docs/custodes.md](docs/custodes.md).
+Four more complete armies play on that large board: **Tyranids** (Hive Tyrant, 10 Termagants, 10 Hormagaunts, 3 Tyranid Warriors), **Necrons** (Overlord, 10 Necron Warriors, 3 Skorpekh Destroyers, 3 Canoptek Scarab Swarms), **Aeldari** (Farseer, 10 Guardian Defenders with their platform, 5 Dire Avengers, 3 Windriders) and **Adeptus Mechanicus** (Tech-Priest Dominus and Manipulus, 10 Skitarii Rangers, 10 Skitarii Vanguard, 3 Kataphron Breachers, 3 Kataphron Destroyers, 5 Sicarian Infiltrators, 3 Kastelan Robots). The seventh army, **Adeptus Custodes**, fields the Combat Patrol box of 2026 (Shield-Captain, 6 Sentinel Guard, 3 Venatari, Contemptor-Achillus). The eighth army, **Chaos Space Marines**, has Legionaries, Chosen, Cultists, Possessed, Terminators, Havocs, a Helbrute and a Forgefiend. The ninth army, the **T’au Empire**, fields Fire Warriors, Pathfinders, Stealth and Crisis Battlesuits, Broadsides, Kroot, a Hammerhead, a Ghostkeel and a Riptide; its Combat Patrol is the Sudden Dawn Cadre box. Any two of the nine armies can fight each other; see [docs/armies.md](docs/armies.md), [docs/mechanicus.md](docs/mechanicus.md), [docs/custodes.md](docs/custodes.md), [docs/chaos.md](docs/chaos.md) and [docs/tau.md](docs/tau.md).
 
 You pick a faction and an opponent, and a rules-driven AI plays the other side. The interface comes in English, Ukrainian, Polish and Russian: it starts in your system language (English if that is not one of them) and the start screen has a language switcher. See [docs/i18n.md](docs/i18n.md).
 
@@ -83,7 +83,7 @@ src/assets/manifest.ts token, terrain and board styles; resolves token art (phot
 src/assets/tokenArt.ts original SVG portraits
 src/ui/guidance.ts   next-step hints, actionable units, click-to-target (pure, tested)
 src/store.ts         Zustand orchestration: publishes the match state, UI state, undo snapshots, AI stepping, save/load
-src/ui/              Konva board and React panels
+src/ui/              Konva board, three.js 2.5D terrain (`TerrainGL`) and React panels
 ```
 
 - Commands are typed. `apply` validates first, then works on a `structuredClone`, so an invalid command never mutates state.
@@ -103,7 +103,7 @@ The full list, with what is exact and what is approximated, is in [docs/research
 - Split fire: the weapons of a unit can shoot at different targets, one volley after another (see [docs/research.md](docs/research.md)).
 - Charge: 2D6 roll, then target selection; Fights First; pile-in; alternating fight order; consolidation.
 - Unit abilities: Bolter Discipline, Tactical Precision, Ammo Runts, Tide of Muscle, Waaagh! War Cry.
-- Seven armies with their army rules: Tyranid Synapse and Shadow in the Warp, Necron Reanimation Protocols, Aeldari Battle Focus (Swift as the Wind) and Guide, Adeptus Mechanicus Doctrina Imperatives (Protector / Conqueror), Adeptus Custodes Martial Ka'tah and Aegis of the Emperor, plus the datasheet abilities and weapon keywords they need (Twin-linked, Extra Attacks, Devastating Wounds, Sustained Hits, Anti-X, Psychic, One Shot, FLY, Feel No Pain, Ignores Cover, Stealth). Details and the explicit list of what is not implemented: [docs/armies.md](docs/armies.md).
+- Nine armies with their army rules: Tyranid Synapse and Shadow in the Warp, Necron Reanimation Protocols, Aeldari Battle Focus (Swift as the Wind) and Guide, Adeptus Mechanicus Doctrina Imperatives (Protector / Conqueror), Adeptus Custodes Martial Ka'tah and Aegis of the Emperor, Chaos Space Marine Dark Pacts, T’au For the Greater Good, plus the datasheet abilities and weapon keywords they need (Twin-linked, Extra Attacks, Devastating Wounds, Sustained Hits, Anti-X, Psychic, One Shot, FLY, Feel No Pain, Ignores Cover, Stealth). Details and the explicit list of what is not implemented: [docs/armies.md](docs/armies.md).
 - Objective control by OC, end of game after 5 rounds or when an army is destroyed.
 - AI with two levels, faction-specific weights and an explanation of each decision, in the interface language.
 - 7-step tutorial that runs on the real engine, and three explanation levels.
@@ -128,6 +128,8 @@ The full list, with what is exact and what is approximated, is in [docs/research
 - [docs/architecture.md](docs/architecture.md): command pipeline, ownership, versioning, replay, persistence, future networking boundary.
 - [docs/armies.md](docs/armies.md): the Tyranid, Necron and Aeldari armies: sources, legality notes, rules abstractions, limitations, AI behaviour, balance of all six armies.
 - [docs/mechanicus.md](docs/mechanicus.md): the Adeptus Mechanicus army: 11th-edition sources, legality, datasheets, Doctrina Imperatives, approximations, AI, artwork.
+- [docs/tau.md](docs/tau.md): the T’au Empire army: datasheets, For the Greater Good, the Kauyon detachment, drones as wargear, simplifications.
+- [docs/chaos.md](docs/chaos.md): the Chaos Space Marines army: datasheets, Dark Pacts, Focus of Hatred, the Veterans of the Long War detachment, simplifications.
 - [docs/custodes.md](docs/custodes.md): the Adeptus Custodes army: the Combat Patrol box, datasheets, Martial Ka'tah, the Guardians of the Throne detachment, points, simplifications.
 - [docs/orks.md](docs/orks.md): the extra Ork units for army lists (Warboss, Nobz, Gretchin, Kommandos): sources, points, rules and what is not implemented.
 - [docs/marines.md](docs/marines.md): the extra Space Marine units for army lists (Captain, Hellblasters, Infernus, Bladeguard Veterans): sources, points, rules and what is not implemented.
