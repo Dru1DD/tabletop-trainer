@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { OnlineBanner, OnlineHeader, OnlineScreen } from './multiplayer/OnlineScreen'
 import { joinRoom, leaveRoom, parseRoomCode, savedGuestRoom, useMp } from './multiplayer/session'
-import { actor } from './game/engine'
+import { actor, wipedOut } from './game/engine'
+import { sidesOf } from './game/gameState'
 import { mapLine } from './game/scenarios/scenarios'
 import { missionName } from './game/rules/missions'
 import { type ExplainLevel } from './game/types'
-import { AI_STEP_MS, useStore } from './store'
+import { AI_STEP_MS, PLAY_OUT_MS, useStore } from './store'
 import { BattleOverDialog } from './ui/BattleOverDialog'
 import { LegalDialog } from './ui/LegalDialog'
 import { ReactionPrompt } from './ui/ReactionPrompt'
@@ -27,6 +28,7 @@ export default function App() {
   const game = useStore((s) => s.game)
   const onlineScreen = useMp((s) => s.screen)
   useAiLoop()
+  usePlayOut()
   useInviteLink()
   return game ? <GameScreen /> : onlineScreen !== 'none' ? <OnlineScreen /> : <StartScreen />
 }
@@ -51,12 +53,30 @@ function useAiLoop() {
   const aiStep = useStore((s) => s.aiStepAsync)
   const paused = useStore((s) => !!s.deploying || !!s.review || !!s.shared)
   // slower AI for beginners so each enemy action can be followed
-  const delay = useStore((s) => (s.settings.explain === 'beginner' ? AI_STEP_MS * 2 : AI_STEP_MS))
+  const delay = useStore((s) => (s.playOut ? PLAY_OUT_MS : s.settings.explain === 'beginner' ? AI_STEP_MS * 2 : AI_STEP_MS))
   useEffect(() => {
     if (!game || paused || game.winner || actor(game) === human) return
     const t = setTimeout(() => void aiStep(), delay)
     return () => clearTimeout(t)
   }, [game, human, aiStep, paused, delay])
+}
+
+/** After an army is destroyed the player may let the rest of the battle play itself: the tactical AI takes their turns
+ * too, and both sides move fast. It stops with the battle, or when both armies are back (an undo). */
+function usePlayOut() {
+  const game = useStore((s) => s.game)
+  const on = useStore((s) => s.playOut)
+  const human = useStore((s) => s.settings.human)
+  const step = useStore((s) => s.playOutStep)
+  const setPlayOut = useStore((s) => s.setPlayOut)
+  const paused = useStore((s) => !!s.deploying || !!s.review || !!s.shared)
+  useEffect(() => {
+    if (!on) return
+    if (!game || game.winner || !sidesOf(game).some((p) => wipedOut(game, p))) return setPlayOut(false)
+    if (paused || actor(game) !== human) return
+    const t = setTimeout(() => void step(), PLAY_OUT_MS)
+    return () => clearTimeout(t)
+  }, [game, on, human, step, setPlayOut, paused])
 }
 
 const EXPLAIN: Record<ExplainLevel, string> = {
