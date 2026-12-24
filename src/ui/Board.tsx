@@ -14,7 +14,7 @@ import { objectiveStakes } from '../game/missionAdvice'
 import { passengersOf } from '../game/rules/transports'
 import { clampToRadius, fitBoard, screenToWorld, worldToScreen, zoomAt, type Viewport } from '../view/transform'
 import { canvasRatio, liftOf, stageBox, TILT_FIT, TOKEN_LIFT, tiltCss, tiltPoint, untiltPoint } from '../view/tilt'
-import { actedThisPhase, canActNow, canPassPhase, deploymentHint, endPhaseWarning, nextPhaseLabel, nextStepHint, PHASE_SHORT, skipsIdle, targetCommand } from './guidance'
+import { actedThisPhase, canActNow, canPassPhase, deploymentHint, endPhaseWarning, idleGunsWarning, nextPhaseLabel, nextStepHint, PHASE_SHORT, skipsIdle, targetCommand } from './guidance'
 import { plain } from './help'
 import { DEPLOY_PRESETS, recommendedPreset, type DeployPresetId } from '../game/army/deployPresets'
 import { PHASES } from '../game/types'
@@ -27,7 +27,7 @@ import { casualties, moveSeconds, reducedMotion, type Casualty } from '../view/a
 import { dragZoneNotes, vengeanceLinks, withDraft, zoneBadges, zoneShapes, type ZoneShape, type ZoneTone } from '../view/zones'
 import { zonesOf } from '../game/rules/zones'
 import { DicePanel, ExamPanel, PhaseChecklist, PuzzleCard, TeacherCard } from './Exam'
-import { hintsOn, useAids } from './aids'
+import { boardHints, hintsOn, useAids } from './aids'
 
 /** Colours of ability zones: a bonus, a penalty, an explosion. */
 const ZONE_COLOR: Record<ZoneTone, string> = { help: '#2dd4bf', harm: '#f43f5e', explosion: '#fb923c' }
@@ -157,7 +157,7 @@ export function Board() {
   const sight = useSightPreview()
   const zoneNotes = useZoneNotes()
   const tabletop = useStore((s) => !!s.settings.tabletop)
-  const hints = useAids()
+  const hints = useStore((s) => hintsOn(s.settings))
   const toggleHints = useStore((s) => s.toggleHints)
   const ownDice = useStore((s) => !!s.settings.ownDice)
   const toggleOwnDice = useStore((s) => s.toggleOwnDice)
@@ -343,6 +343,8 @@ function GuideBanner() {
     ? { text: tr('Attack review: press “Next ▶” to go through the rolls step by step. The game is waiting for you.'), tone: 'info' as const }
     : st.deploying
     ? deploymentHint(st.game!, st.settings.human, { selectedUnitId: st.selectedUnitId, draft: st.draft, placed: st.deploying.placed })
+    : st.puzzle
+    ? { text: tr('First answer the question on the card, then choose “Play on from this position”.'), tone: 'info' as const }
     : tableHint(st) ?? nextStepHint(st.game!, st.settings.human, { ...st, aimFirst: st.settings.explain !== 'minimal' })
   const tone = {
     info: 'border-stone-400',
@@ -483,13 +485,15 @@ function Legend({ allZones, setAllZones }: { allZones: boolean; setAllZones: (v:
 
 function ActionBar() {
   const st = useStore()
-  const aids = hintsOn(st.settings)
+  const aids = boardHints(st)
   // tabletop mode: an illegal action is never greyed out — trying it brings the teacher
   const tabletop = !!st.settings.tabletop
   const game = st.game!
   const human = st.settings.human
   // two-step "end phase" when units could still act (reminder, never a block)
   const [armed, setArmed] = useState<string | null>(null)
+  // the last warning about guns with nothing to shoot: a new one is shown even if this phase was already confirmed once
+  const [idleTold, setIdleTold] = useState<string | null>(null)
   const phaseKey = `${game.round}|${game.activePlayer}|${game.phase}`
   if (st.deploying) return <DeployBar />
   if (game.winner || actor(game) !== human) return null
@@ -542,12 +546,15 @@ function ActionBar() {
   const endV = validate(game, { type: 'endPhase' })
   const warn = st.settings.explain !== 'minimal' ? endPhaseWarning(game, human) : null
   const onEnd = () => {
-    if (warn && armed !== phaseKey) {
+    const idle = aids && st.settings.explain !== 'minimal' ? idleGunsWarning(game, human) : null
+    if ((warn && armed !== phaseKey) || (idle && idleTold !== `${phaseKey}|${idle}`)) {
       setArmed(phaseKey)
-      st.setMessage(warn, 'info')
+      setIdleTold(idle && `${phaseKey}|${idle}`)
+      st.setMessage(idle ? `${idle} ${warn ?? tr('Press again to move on.')}` : warn, 'info')
       return
     }
     setArmed(null)
+    setIdleTold(null)
     if (!st.dispatch({ type: 'endPhase' }) || !skip) return
     // straight on through the phases with nothing to do; it stops wherever anybody has a decision
     const passed: string[] = []
@@ -560,7 +567,7 @@ function ActionBar() {
   }
   buttons.push(
     <button key="end" className={`btn ${hasDraft || (warn && armed !== phaseKey) ? '' : 'btn-primary'}`} disabled={!endV.ok} title={endV.ok ? warn ?? undefined : endV.reason} onClick={onEnd} data-testid="next-phase">
-      {armed === phaseKey && warn ? tr('Yes, {toLowerCase}', { toLowerCase: label.toLowerCase() }) : label} ▶
+      {armed === phaseKey && (warn || idleTold) ? tr('Yes, {toLowerCase}', { toLowerCase: label.toLowerCase() }) : label} ▶
     </button>,
   )
   return (
@@ -645,7 +652,7 @@ function ModelTooltip({ hover, view, width, project }: { hover: Hover; view: Vie
   const sel = st.selectedUnitId ? findUnit(game, st.selectedUnitId) : undefined
   const human = st.settings.human
   const lines: { text: string; cls?: string }[] = []
-  const aids = hintsOn(st.settings)
+  const aids = boardHints(st)
   if (aids && sel && sel.owner === human && u.owner !== human && actor(game) === human) {
     const d = Math.min(...alive(sel).map((a) => modelDistance(a, m)))
     lines.push({ text: tr('To “{name}”: {fmt}″ (from the base edge)', { name: sel.name, fmt: fmt(d) }) })
