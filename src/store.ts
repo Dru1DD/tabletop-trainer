@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { AiDecision, AiLevel } from './game/ai/ai'
 import { advanceWarning } from './game/advanceAdvice'
+import { disembarkWarning } from './game/disembarkAdvice'
 import { chargeWarning } from './game/chargeAdvice'
 import { aiEmbark, carryProblem, disembarkSpot, embark, emptyDedicated, leaveBeforeBattle } from './game/rules/transports'
 import { aiReserves, arrivalSpot, fromReserve, reserveProblem, toReserve } from './game/rules/reserves'
@@ -148,9 +149,11 @@ interface Store {
   aimTargetId: string | null
   /** a question before an action that usually wastes a unit: a charge the forecast advises against (chargeAdvice.ts
    * chargeWarning; no `kind`), an Advance that costs the unit its shooting (advanceAdvice.ts, kind 'advance'), or the
-   * start of the battle with an empty Dedicated Transport (kind 'start', `unitId` is the transport) */
-  chargeConfirm: { unitId: string; why: string[]; kind?: 'advance' | 'start' } | null
-  /** the player confirmed that action: the next declareCharge of this unit (or declareAdvance, as `advance:<id>`) goes through */
+   * start of the battle with an empty Dedicated Transport (kind 'start', `unitId` is the transport), or getting out of a
+   * transport into the open (disembarkAdvice.ts, kind 'disembark', `cmd` is that action) */
+  chargeConfirm: { unitId: string; why: string[]; kind?: 'advance' | 'start' | 'disembark'; cmd?: Command } | null
+  /** the player confirmed that action: the next declareCharge of this unit (or declareAdvance, as `advance:<id>`, or
+   * disembark, as `disembark:<id>`) goes through */
   chargeOk: string | null
   /** answer the question: true does it anyway, false drops it */
   confirmCharge: (go: boolean) => void
@@ -197,6 +200,9 @@ interface Store {
   toggleOwnDice: () => void
   /** a situation against the Necrons on the board (its card asks the question; null once closed) */
   puzzle: { id: string } | null
+  /** the battle on the board came from a situation, and stays so after its card is closed. It is practice: never
+   * autosaved, so the player's own battle is still there to continue. `settings`: the player's own setup, back on leaving */
+  practice: { id: string; settings: Settings } | null
   startPuzzle: (id: string) => void
   closePuzzle: () => void
   closeChecklist: (key: string, right: boolean) => void
@@ -403,7 +409,14 @@ function askDice(m: MatchState, env: CommandEnvelope, kinds: DieKind[], queues: 
 
 const tutorialStartOf = (g: GameState): TutorialStart => ({ round: g.round, activePlayer: g.activePlayer, diceCount: g.diceLog.length })
 
+/** Everything that belongs to the battle on the board and would block or mislead the next one if it stayed open. */
+const NOTHING_OPEN = { quiz: null, quizPass: false, teach: null, diceAsk: null, diceCarry: null, puzzle: null, practice: null } as const
+
 export const useStore = create<Store>((set, get) => {
+  /** The player's own setup: a situation borrows the settings for its two armies and the tabletop mode. */
+  const ownSettings = () => get().practice?.settings ?? get().settings
+  /** The single-player autosave. A situation leaves the player's own battle in it. */
+  const autosave = (m: MatchState) => { if (!get().practice) saveMatch(AUTOSAVE_KEY, m, get().settings.human) }
   /** The match whose next decision belongs to the AI, or null (no battle, setup, review, finished, or a human's turn). */
   const aiMatch = (): MatchState | null => {
     const { game, settings } = get()
@@ -506,10 +519,11 @@ export const useStore = create<Store>((set, get) => {
   diceAsk: null,
   diceCarry: null,
   puzzle: null,
+  practice: null,
 
   newGame: (patch = {}) => {
     if (get().shared) return // an online match is left through `leaveRoom`
-    const settings = normalizeSettings({ ...get().settings, ...patch })
+    const settings = normalizeSettings({ ...ownSettings(), ...patch })
     persistSettings(settings)
     const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0
     const r = seededRoller(seed)
@@ -518,7 +532,7 @@ export const useStore = create<Store>((set, get) => {
     const game = startGame(built.game, r)
     const match = createMatch(game, soloAssignments(settings.human, settings.opponent), { gameId: newGameId(seed) })
     saveMatch(AUTOSAVE_KEY, match, settings.human)
-    set({ game, match, settings, selectedUnitId: autoSelect(game, null, settings.human, null), draft: {}, history: [], aiNotes: [], message: null, deploying: null, deployHistory: [], review: null, aimTargetId: null, tutorialStart: tutorialStartOf(game), aiActionsThisTurn: 0, measure: { a: null, b: null, range: 12 }, exam: { right: 0, asked: 0, slips: 0 }, quiz: null, teach: null, diceAsk: null, diceCarry: null, puzzle: null })
+    set({ game, match, settings, selectedUnitId: autoSelect(game, null, settings.human, null), draft: {}, history: [], aiNotes: [], message: null, deploying: null, deployHistory: [], review: null, aimTargetId: null, tutorialStart: tutorialStartOf(game), aiActionsThisTurn: 0, measure: { a: null, b: null, range: 12 }, exam: { right: 0, asked: 0, slips: 0 }, ...NOTHING_OPEN })
   },
 
   /** Guided setup: the human places their units, the AI army stands at the
@@ -526,7 +540,7 @@ export const useStore = create<Store>((set, get) => {
    * so an existing autosaved game is never replaced by a half-finished setup. */
   startDeployment: (patch = {}) => {
     if (get().shared) return // an online match is left through `leaveRoom`
-    const settings = normalizeSettings({ ...get().settings, ...patch })
+    const settings = normalizeSettings({ ...ownSettings(), ...patch })
     persistSettings(settings)
     const built = tryBuild(settings)
     if ('error' in built) return set({ settings, message: { text: built.error, kind: 'error' } })
@@ -536,7 +550,7 @@ export const useStore = create<Store>((set, get) => {
     // the AI fills its Dedicated Transports (an empty one would be removed before the battle)
     aiEmbark(game, settings.opponent)
     const first = game.units.find((u) => u.owner === settings.human)?.id ?? null
-    set({ game, match: null, settings, deploying: { placed: [] }, deployHistory: [], review: null, aimTargetId: null, selectedUnitId: first, draft: {}, history: [], aiNotes: [], message: null, groupDrag: true, measuring: false, aiActionsThisTurn: 0, measure: { a: null, b: null, range: 12 }, exam: { right: 0, asked: 0, slips: 0 }, quiz: null, teach: null, diceAsk: null, diceCarry: null, puzzle: null })
+    set({ game, match: null, settings, deploying: { placed: [] }, deployHistory: [], review: null, aimTargetId: null, selectedUnitId: first, draft: {}, history: [], aiNotes: [], message: null, groupDrag: true, measuring: false, aiActionsThisTurn: 0, measure: { a: null, b: null, range: 12 }, exam: { right: 0, asked: 0, slips: 0 }, ...NOTHING_OPEN })
   },
 
   placeUnit: (unitId) => {
@@ -601,7 +615,7 @@ export const useStore = create<Store>((set, get) => {
     return true
   },
 
-  quit: () => set({ game: null, match: null, shared: null, settings: get().shared?.prevSettings ?? get().settings, selectedUnitId: null, draft: {}, history: [], deploying: null, deployHistory: [], review: null, aimTargetId: null }),
+  quit: () => set({ game: null, match: null, shared: null, settings: get().shared?.prevSettings ?? ownSettings(), selectedUnitId: null, draft: {}, history: [], deploying: null, deployHistory: [], review: null, aimTargetId: null, ...NOTHING_OPEN }),
 
   submit: (env, opts) => {
     const { game, settings } = get()
@@ -647,7 +661,7 @@ export const useStore = create<Store>((set, get) => {
     // single-player autosave, or (host only) the online match's own save; a guest saves nothing
     if (r.match.mode === 'shared') {
       if (get().shared?.role === 'host') saveMatch(MP_SAVE_KEY, r.match, settings.human)
-    } else saveMatch(AUTOSAVE_KEY, r.match, settings.human)
+    } else autosave(r.match)
   },
 
   startSharedHost: ({ scenarioId, hostSide, guestSide, hostArmy, guestArmy, assignments }) => {
@@ -751,6 +765,13 @@ export const useStore = create<Store>((set, get) => {
       if (go) get().finishDeployment(true)
       return
     }
+    if (c?.kind === 'disembark') {
+      set({ chargeConfirm: null, chargeOk: go ? `disembark:${c.unitId}` : null })
+      if (go && c.cmd) get().dispatch(c.cmd)
+      // “Choose another side”: the next click on the board sets the unit up there
+      else get().startDisembark(c.unitId)
+      return
+    }
     set({ chargeConfirm: null, chargeOk: go && c ? (c.kind === 'advance' ? `advance:${c.unitId}` : c.unitId) : null })
     if (go && c) get().dispatch(c.kind === 'advance' ? { type: 'declareAdvance', unitId: c.unitId } : { type: 'declareCharge', unitId: c.unitId })
   },
@@ -758,6 +779,11 @@ export const useStore = create<Store>((set, get) => {
   dispatch: (cmd) => {
     const { game, settings } = get()
     if (!game) return false
+    // the question of a situation is about this very position: nothing moves until its card is closed
+    if (get().puzzle) {
+      set({ message: { text: tr('First answer the question on the card, then choose “Play on from this position”.'), kind: 'info' } })
+      return false
+    }
     const table = !!settings.tabletop && !get().shared
     // tabletop mode: before an attack the player names the rolls (once; `resolveQuiz` sends it again with the pass)
     if (table && (cmd.type === 'shoot' || cmd.type === 'fight' || cmd.type === 'declareCharge') && validate(game, cmd).ok) {
@@ -800,6 +826,17 @@ export const useStore = create<Store>((set, get) => {
         const warning = unit && advanceWarning(game, unit)
         if (warning) {
           set({ chargeConfirm: { kind: 'advance', unitId: cmd.unitId, why: warning.why } })
+          return false
+        }
+      }
+    }
+    // getting out of a transport where the unit is shot down or has nobody to shoot: ask first too
+    if (cmd.type === 'disembark' && settings.explain !== 'minimal' && !(settings.tabletop && settings.hideHints) && validate(game, cmd).ok) {
+      if (get().chargeOk === `disembark:${cmd.unitId}`) set({ chargeOk: null })
+      else {
+        const warning = disembarkWarning(game, cmd.unitId, cmd.positions)
+        if (warning) {
+          set({ chargeConfirm: { kind: 'disembark', unitId: cmd.unitId, why: warning.why, cmd } })
           return false
         }
       }
@@ -863,9 +900,10 @@ export const useStore = create<Store>((set, get) => {
     const p = puzzleById(id)
     if (!p || get().shared) return
     const game = p.build()
-    const settings = normalizeSettings({ ...get().settings, human: 'adeptus_custodes', opponent: 'necrons', scenarioId: 'strike-force', tabletop: true })
+    const own = ownSettings()
+    const settings = normalizeSettings({ ...own, human: 'adeptus_custodes', opponent: 'necrons', scenarioId: 'strike-force', tabletop: true })
     const match = createMatch(game, soloAssignments(settings.human, settings.opponent), { gameId: newGameId(game.rng) })
-    set({ game, match, settings, puzzle: { id }, selectedUnitId: autoSelect(game, null, settings.human, null), draft: {}, history: [], aiNotes: [], message: null, deploying: null, deployHistory: [], review: null, aimTargetId: null, tutorialStart: tutorialStartOf(game), aiActionsThisTurn: 0, quiz: null, teach: null, diceAsk: null, diceCarry: null })
+    set({ game, match, settings, puzzle: { id }, practice: { id, settings: own }, selectedUnitId: autoSelect(game, null, settings.human, null), draft: {}, history: [], aiNotes: [], message: null, deploying: null, deployHistory: [], review: null, aimTargetId: null, tutorialStart: tutorialStartOf(game), aiActionsThisTurn: 0, quiz: null, teach: null, diceAsk: null, diceCarry: null })
   },
   closePuzzle: () => set({ puzzle: null }),
   enterDice: (values) => {
@@ -986,7 +1024,7 @@ export const useStore = create<Store>((set, get) => {
       return
     }
     set({ game: prev.state, match: prev, history: h.slice(0, -1), draft: {}, message: { text: tr('Action undone.'), kind: 'info' } })
-    saveMatch(AUTOSAVE_KEY, prev, get().settings.human)
+    autosave(prev)
   },
 
   save: () => {
@@ -1016,9 +1054,10 @@ export const useStore = create<Store>((set, get) => {
       return false
     }
     const s = r.file.state
-    const human = r.file.human && sidesOf(s).includes(r.file.human) ? r.file.human : get().settings.human
-    const settings = sidesOf(s).includes(human) ? { ...get().settings, human, opponent: other(s, human) } : { ...get().settings, human: sidesOf(s)[0], opponent: sidesOf(s)[1] }
-    set({ game: s, match: { ...r.file.match, state: s }, settings, selectedUnitId: autoSelect(s, null, settings.human, null), draft: {}, history: [], deploying: null, deployHistory: [], review: null, aimTargetId: null, aiActionsThisTurn: 0, message: { text: tr('Game loaded.'), kind: 'info' } })
+    const own = ownSettings()
+    const human = r.file.human && sidesOf(s).includes(r.file.human) ? r.file.human : own.human
+    const settings = sidesOf(s).includes(human) ? { ...own, human, opponent: other(s, human) } : { ...own, human: sidesOf(s)[0], opponent: sidesOf(s)[1] }
+    set({ game: s, match: { ...r.file.match, state: s }, settings, selectedUnitId: autoSelect(s, null, settings.human, null), draft: {}, history: [], deploying: null, deployHistory: [], review: null, aimTargetId: null, aiActionsThisTurn: 0, message: { text: tr('Game loaded.'), kind: 'info' }, ...NOTHING_OPEN })
     return true
   },
 
@@ -1030,6 +1069,14 @@ export const useStore = create<Store>((set, get) => {
       const base = { ...shared.prevSettings, ...rest }
       persistSettings(base)
       set({ settings: { ...get().settings, ...rest }, shared: { ...shared, prevSettings: base } })
+      return
+    }
+    const practice = get().practice
+    if (practice) {
+      // a situation keeps its own armies; a preference changed in it (hints, own dice) also goes to the player's setup
+      const own = normalizeSettings({ ...practice.settings, ...patch })
+      persistSettings(own)
+      set({ settings: { ...get().settings, ...patch }, practice: { ...practice, settings: own } })
       return
     }
     const settings = normalizeSettings({ ...get().settings, ...patch })
