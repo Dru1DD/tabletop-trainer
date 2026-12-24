@@ -170,7 +170,7 @@ The start screen has an army builder for both sides (yours and the AI's). Each f
 | Orks | 495 | 975 | 1495 | 1995 | 2465 |
 | Tyranids | 480 | 1000 | 1480 | 2000 | 2500 |
 | Necrons | 495 | 990 | 1475 | 1985 | 2500 |
-| Aeldari | 480 | 980 | 1460 | 1985 | 2445 |
+| Aeldari | 480 | 960 | 1460 | 1985 | 2445 |
 | Adeptus Mechanicus | 490 | 970 | 1495 | 1985 | 2485 |
 
 **Points limits and the 11th edition rules.** The Core Rules (Muster Armies, 25.03, Wahapedia) have two battle sizes: Incursion, 1000 points, and Strike Force, 2000 points. The Mission Deck 2026-27 plays every mission on a 44″×60″ battlefield. 1500 and 2500 are not official sizes: 1500 is a common size for a shorter game, 2500 a bigger one for players with more models. The builder allows 3 units of a datasheet (6 BATTLELINE) at every limit, which is the Strike Force rule; Incursion allows 2 (4 BATTLELINE), which the builder does not check yet.
@@ -226,6 +226,36 @@ They play on the 44″×60″ board (see [strike-force.md](strike-force.md)). A 
 At bigger limits a whole AI turn takes longer. Measured in Node on 2026-11-13, standard AI, Adeptus Mechanicus vs Orks on Hammer and Anvil, the first two battle rounds: an AI turn takes 8–13 s with the 1000-point presets, 20–49 s at about 2000 points and 14–50 s at about 2500 points; the slowest single decision is 2.9 s, 4.8 s and 6.0 s. The builder warns about it for lists over 1000 points.
 
 The browser freezes while the AI thinks. Speeding the AI up is separate work.
+
+## The Aeldari 1000-point preset
+
+Rebuilt on 2026-12-24, because the earlier list (980 points: Farseer, Autarch, 2 × Guardian Defenders, 10 and 5 Rangers, 5 Wraithguard, 5 Swooping Hawks, 10 Dire Avengers, 3 Windriders) lost almost every battle. The new one is Farseer, Guardian Defenders, 2 × Wraithguard, 3 × Fire Prism, 5 Rangers (960 points).
+
+Measured with the tactical (**“Standard”**) AI on both sides, the 1000-point preset of each army, “Combat Patrol”, **seeds 1–4, both seatings**: 64 battles for each list, 8 per opponent.
+
+| Aeldari list | Wins | Draws | Win rate | Wounds dealt / taken per battle | Avg VP, Aeldari : enemy | Army destroyed |
+|---|---|---|---|---|---|---|
+| earlier | 10 | 2 | 16% | 52.2 / 78.5 | 10.2 : 29.1 | 45 of 64 |
+| new | 19 | 4 | 30% | 73.5 / 65.4 | 15.3 : 24.9 | 15 of 64 |
+
+Wins : losses : draws of the Aeldari:
+
+| Aeldari list | Space Marines | Orks | Tyranids | Necrons | Mechanicus | Custodes | Chaos | T’au |
+|---|---|---|---|---|---|---|---|---|
+| earlier | 0:8:0 | 0:8:0 | 0:8:0 | 1:7:0 | 1:7:0 | 3:4:1 | 1:7:0 | 4:3:1 |
+| new | 3:4:1 | 0:8:0 | 2:6:0 | 1:6:1 | 1:7:0 | 7:1:0 | 3:4:1 | 2:5:1 |
+
+- **The army now survives.** The light infantry of the earlier list died before it did anything.
+- **It is still one of the weaker armies.** It loses to the Orks, the Necrons and the Mechanicus as before, and on victory points: it does not hold objectives.
+- **Sample size.** Eight battles per pairing leave wide error bars. Only the totals are meaningful, and a few points up or down in them mean nothing.
+
+Reproduce the new list with
+
+```
+BALANCE_SIM=1 BALANCE_POINTS=1000 BALANCE_FACTION=aeldari npx vitest run src/game/__tests__/balance.test.ts --disableConsoleIntercept
+```
+
+It takes about 40 minutes; `BALANCE_SHARD=1/4` … `4/4` split it between processes. For the earlier list add `BALANCE_PRESET` with its units (see the head of `balance.test.ts`).
 
 ## Balance observations
 
