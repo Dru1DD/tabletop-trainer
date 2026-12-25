@@ -4584,6 +4584,7 @@ const catalog: Catalog = {
   "⚔ Conqueror: Assault, WS 1 better, AP +1 for battleline units": "⚔ Завоеватель: Assault, WS на 1 лучше, AP +1 линейным",
   "⚔ They can charge:": "⚔ Могут атаковать:",
   "⚙ Canticle: Machine Vengeance against “{name}” (re-roll hits)": "⚙ Песнопение: Машинная месть против «{name}» (переброс попаданий)",
+  "⚙ Canticle: Machine Vengeance against “{name}” (re-roll hits; out of reach this turn)": "⚙ Песнопение: Машинная месть против «{name}» (переброс попаданий; вне досягаемости в этот ход)",
   "⚙ Canticle: Mantra of Discipline (+1 OC and Leadership within 6″)": "⚙ Песнопение: Мантра дисциплины (+1 OC и лидерство в 6″)",
   "⚙ Canticle: Shroudpsalm (Stealth within 6″)": "⚙ Песнопение: Псалом пелены (Скрытность в 6″)",
   "⚙ Machine Vengeance target ({name}): Adeptus Mechanicus units re-roll hit rolls against this unit.": "⚙ Цель Машинной мести ({name}): отряды Адептус Механикус перебрасывают броски попаданий по этому отряду.",
