@@ -547,7 +547,7 @@ export function decide(s: GameState, level: AiLevel = 'standard'): AiDecision | 
         if (u.advanceRoll !== null) {
           const adv = bestMove(s, u, level, 'advance', maxMove(u) + swiftBonus)
           if (adv && adv.score > stay.score) {
-            const swift = swiftBonus > 0 && longestStep(u, adv.pos) > maxMove(u) - (adv.fly ? FLY_PENALTY : 0) + 0.01
+            const swift = swiftBonus > 0 && longestStep(u, adv.pos) > maxMove(u) - (adv.fly ? FLY_PENALTY : 0) + EPS
             return { cmd: { type: 'move', unitId: u.id, mode: 'advance', positions: adv.pos, ...(adv.fly ? { fly: true } : {}), ...(swift ? { swift: true } : {}) }, explanation: tr('{fac}: unit “{name}” advances {label}{value}{value2}.', { fac, name: u.name, label: adv.label, value: adv.why ? ` (${adv.why})` : '', value2: swift ? ' — Swift as the Wind' : '' }) }
           }
           continue
@@ -565,7 +565,7 @@ export function decide(s: GameState, level: AiLevel = 'standard'): AiDecision | 
         if (pick.kind === 'advance' && pick.score > stay.score + 0.05)
           return { cmd: { type: 'declareAdvance', unitId: u.id }, explanation: tr('{fac}: unit “{name}” advances {label}{value}.', { fac, name: u.name, label: adv!.label, value: adv!.why ? ` — ${adv!.why}` : '' }) }
         if (pick.kind === 'normal' && nm && nm.score > stay.score + 0.05) {
-          const swift = swiftBonus > 0 && longestStep(u, nm.pos) > maxMove(u) - (nm.fly ? FLY_PENALTY : 0) + 0.01
+          const swift = swiftBonus > 0 && longestStep(u, nm.pos) > maxMove(u) - (nm.fly ? FLY_PENALTY : 0) + EPS
           return { cmd: { type: 'move', unitId: u.id, mode: 'normal', positions: nm.pos, ...(nm.fly ? { fly: true } : {}), ...(swift ? { swift: true } : {}) }, explanation: tr('{fac}: unit “{name}” moves {label}{value}{value2}{value3}.', { fac, name: u.name, label: nm.label, value: nm.why ? ` — ${nm.why}` : '', value2: nm.fly ? tr(' (flying)') : '', value3: swift ? ' — Swift as the Wind' : '' }) }
         }
       }
